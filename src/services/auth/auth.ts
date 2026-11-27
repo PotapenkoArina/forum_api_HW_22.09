@@ -32,8 +32,11 @@ export function createAuthService(
         async login(input) {
             const email = input.email.trim().toLowerCase()
             const user = await repository.getByEmail(email)
-            if (!user || !await passwordHasher.verify(user.passwordHash, input.password)) {
-                throw new Error("INVALID_DATA")
+            if (!user) {
+                throw new Error("USER_NOT_FOUND")
+            }
+            if (!await passwordHasher.verify(user.passwordHash, input.password)) {
+                throw new Error("INVALID_PASSWORD")
             }
 
             const accessToken = tokenSign.signAccessToken(user.id)

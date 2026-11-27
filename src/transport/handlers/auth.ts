@@ -103,7 +103,10 @@ export function createAuthHandler(service: AuthService): AuthHandlers {
                     .status(200)
                     .json({ user: result.user })
             } catch (error) {
-                if (error instanceof Error && error.message === "INVALID_DATA") {
+                if (error instanceof Error && error.message === "USER_NOT_FOUND") {
+                    return res.status(404).json({ message: "User not found" })
+                }
+                if (error instanceof Error && error.message === "INVALID_PASSWORD") {
                     return res.status(401).json({ message: "Invalid email or password" })
                 }
                 console.error(error)
