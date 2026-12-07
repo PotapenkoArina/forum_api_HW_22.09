@@ -46,19 +46,8 @@ export function createAuthHandler(
 				return res.status(422).json({ message: "Invalid email or password" });
 			}
 
-			try {
-				const user = await service.register(credentials);
-				return res.status(201).json(user);
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "EMAIL_ALREADY_EXISTS"
-				) {
-					return res.status(409).json({ message: "Email already exists" });
-				}
-				console.error(error);
-				return res.status(500).json({ message: "Server error" });
-			}
+			const user = await service.register(credentials);
+			return res.status(201).json(user);
 		},
 
 		async login(req, res) {
@@ -67,20 +56,9 @@ export function createAuthHandler(
 				return res.status(422).json({ message: "Invalid email or password" });
 			}
 
-			try {
-				const result = await service.login(credentials);
-				setAuthCookies(res, result, config);
-				return res.status(200).json({ user: result.user });
-			} catch (error) {
-				if (error instanceof Error && error.message === "USER_NOT_FOUND") {
-					return res.status(404).json({ message: "User not found" });
-				}
-				if (error instanceof Error && error.message === "INVALID_PASSWORD") {
-					return res.status(401).json({ message: "Invalid email or password" });
-				}
-				console.error(error);
-				return res.status(500).json({ message: "Server error" });
-			}
+			const result = await service.login(credentials);
+			setAuthCookies(res, result, config);
+			return res.status(200).json({ user: result.user });
 		},
 
 		async refresh(req, res) {
@@ -88,45 +66,21 @@ export function createAuthHandler(
 			if (!refreshToken) {
 				return res.status(401).json({ message: "Unauthorized" });
 			}
-			try {
-				const tokens = await service.refresh(refreshToken);
-				setAuthCookies(res, tokens, config);
-				return res.status(200).json({ message: "Tokens updated" });
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					error.message === "INVALID_REFRESH_TOKEN"
-				) {
-					return res.status(401).json({ message: "Unauthorized" });
-				}
-				console.error(error);
-				return res.status(500).json({ message: "Server error" });
-			}
+			const tokens = await service.refresh(refreshToken);
+			setAuthCookies(res, tokens, config);
+			return res.status(200).json({ message: "Tokens updated" });
 		},
 
 		async me(_req, res) {
-			try {
-				const userId: number = res.locals.userId;
-				const user = await service.me(userId);
-				return res.status(200).json(user);
-			} catch (error) {
-				if (error instanceof Error && error.message === "UNAUTHORIZED") {
-					return res.status(401).json({ message: "Unauthorized" });
-				}
-				console.error(error);
-				return res.status(500).json({ message: "Server error" });
-			}
+			const userId: number = res.locals.userId;
+			const user = await service.me(userId);
+			return res.status(200).json(user);
 		},
 
 		async logout(req, res) {
-			try {
-				await service.logout(readRefreshToken(req));
-				clearAuthCookies(res, config);
-				return res.status(200).json({ message: "Logged out" });
-			} catch (error) {
-				console.error(error);
-				return res.status(500).json({ message: "Server error" });
-			}
+			await service.logout(readRefreshToken(req));
+			clearAuthCookies(res, config);
+			return res.status(200).json({ message: "Logged out" });
 		},
 	};
 }

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { TokenService } from "../services/auth/auth.types.js";
+import { UnauthorizedError } from "../shared/error.js";
 
 export interface TokenServiceConfig {
 	accessSecret: string;
@@ -27,7 +28,6 @@ export function createTokenService(config: TokenServiceConfig): TokenService {
 	function verifyToken(
 		token: string,
 		secret: string,
-		errorCode: string,
 		expectedType: "access" | "refresh",
 	): number {
 		try {
@@ -38,16 +38,16 @@ export function createTokenService(config: TokenServiceConfig): TokenService {
 				payload.type !== expectedType ||
 				(expectedType === "refresh" && typeof payload.jti !== "string")
 			) {
-				throw new Error();
+				throw new UnauthorizedError();
 			}
 
 			const userId = Number(payload.sub);
 			if (!Number.isSafeInteger(userId) || userId <= 0) {
-				throw new Error();
+				throw new UnauthorizedError();
 			}
 			return userId;
 		} catch {
-			throw new Error(errorCode);
+			throw new UnauthorizedError();
 		}
 	}
 
@@ -59,20 +59,10 @@ export function createTokenService(config: TokenServiceConfig): TokenService {
 			return sign(userId, "refresh", config.refreshSecret, config.refreshTtlMs);
 		},
 		verifyAccessToken(token) {
-			return verifyToken(
-				token,
-				config.accessSecret,
-				"INVALID_ACCESS_TOKEN",
-				"access",
-			);
+			return verifyToken(token, config.accessSecret, "access");
 		},
 		verifyRefreshToken(token) {
-			return verifyToken(
-				token,
-				config.refreshSecret,
-				"INVALID_REFRESH_TOKEN",
-				"refresh",
-			);
+			return verifyToken(token, config.refreshSecret, "refresh");
 		},
 		hashRefreshToken(token) {
 			return createHash("sha256").update(token).digest("hex");
